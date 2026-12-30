@@ -1,0 +1,321 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Reusable Hardened Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateId(dateId) {
+      return dateId is string && dateId.size() == 10 && dateId.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedEmail() && request.auth.uid == userId;
+    }
+
+    // ---- Validation Blueprints (verbatim bounds from firebase-blueprint.json) ----
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL',
+          'preferredName', 'nickname', 'communicationStyle', 'aiIntensity',
+          'timezone', 'accentColor', 'model', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL',
+          'preferredName', 'nickname', 'communicationStyle', 'aiIntensity',
+          'timezone', 'accentColor', 'model', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 1000
+        && data.preferredName is string && data.preferredName.size() <= 80
+        && data.nickname is string && data.nickname.size() <= 60
+        && data.communicationStyle in ['natural', 'concise', 'reflective', 'analytical']
+        && data.aiIntensity in ['gentle', 'balanced', 'straightforward']
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64
+        && data.accentColor in ['gold', 'violet', 'silver', 'sage']
+        && data.model in ['gemini-helium', 'gemini-3.5-flash-lite']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationDay(data, userId, dateId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'messageCount', 'hasJournal',
+          'journalStatus', 'lastMessagePreview', 'lastMessageAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'messageCount', 'hasJournal',
+          'journalStatus', 'lastMessagePreview', 'lastMessageAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.date is string && data.date == dateId && isValidDateId(data.date)
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000
+        && data.hasJournal is bool
+        && data.journalStatus in ['none', 'generating', 'completed', 'failed']
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200
+        && data.lastMessageAtMs is number && data.lastMessageAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId, dateId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'sender', 'content', 'timestampMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'sender', 'content', 'timestampMs', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.date is string && data.date == dateId && isValidDateId(data.date)
+        && data.sender in ['user', 'agnus']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 16000
+        && data.timestampMs is number && data.timestampMs >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId, dateId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'dayOfWeek', 'title',
+          'dayOverview', 'emotionalLandscape', 'importantThoughts',
+          'personalGrowth', 'habitsAndDiscipline', 'relationshipsAndSocial',
+          'challengesToImprove', 'agnusReflection', 'oneThingToRemember',
+          'status', 'messageCount', 'modelUsed', 'generatedAtMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'dayOfWeek', 'title',
+          'dayOverview', 'emotionalLandscape', 'importantThoughts',
+          'personalGrowth', 'habitsAndDiscipline', 'relationshipsAndSocial',
+          'challengesToImprove', 'agnusReflection', 'oneThingToRemember',
+          'status', 'messageCount', 'modelUsed', 'generatedAtMs', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.date is string && data.date == dateId && isValidDateId(data.date)
+        && data.dayOfWeek is string && data.dayOfWeek.size() >= 1 && data.dayOfWeek.size() <= 20
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.dayOverview is string && data.dayOverview.size() <= 4000
+        && data.emotionalLandscape is string && data.emotionalLandscape.size() <= 4000
+        && data.importantThoughts is string && data.importantThoughts.size() <= 4000
+        && data.personalGrowth is string && data.personalGrowth.size() <= 4000
+        && data.habitsAndDiscipline is string && data.habitsAndDiscipline.size() <= 4000
+        && data.relationshipsAndSocial is string && data.relationshipsAndSocial.size() <= 4000
+        && data.challengesToImprove is string && data.challengesToImprove.size() <= 4000
+        && data.agnusReflection is string && data.agnusReflection.size() <= 3000
+        && data.oneThingToRemember is string && data.oneThingToRemember.size() <= 600
+        && data.status == 'completed'
+        && data.messageCount is int && data.messageCount >= 1 && data.messageCount <= 100000
+        && data.modelUsed in ['gemini-3.5-flash-lite', 'gemini-helium']
+        && data.generatedAtMs is number && data.generatedAtMs >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMemoryItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'category', 'content', 'sourceDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'category', 'content', 'sourceDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.category in [
+          'personal', 'goal', 'pattern', 'relationship',
+          'habit_build', 'habit_break', 'challenge', 'lesson'
+        ]
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 600
+        && data.sourceDate is string && isValidDateId(data.sourceDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHabitItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'type', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'type', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.type in ['build', 'break']
+        && data.notes is string && data.notes.size() <= 500
+        && data.status in ['active', 'paused', 'achieved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Users (Private Profile & Settings) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'preferredName', 'nickname',
+          'communicationStyle', 'aiIntensity', 'timezone',
+          'accentColor', 'model', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // ---- Daily Conversation Summaries ----
+      match /conversations/{date} {
+        allow get: if isValidId(userId) && isValidDateId(date) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidDateId(date)
+          && isOwner(userId)
+          && isValidConversationDay(incoming(), userId, date)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().journalStatus == 'none'
+          && incoming().hasJournal == false
+          && incoming().messageCount == 1;
+        allow update: if isValidId(userId)
+          && isValidDateId(date)
+          && isOwner(userId)
+          && isValidConversationDay(incoming(), userId, date)
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Append new message metadata (strict +1 increment prevents inflation)
+            (
+              incoming().messageCount == existing().messageCount + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'messageCount', 'lastMessagePreview', 'lastMessageAtMs', 'updatedAt'
+              ])
+            )
+            // Action: Acquire or release journal generation lock (blocked once completed)
+            || (
+              existing().journalStatus != 'completed'
+              && incoming().journalStatus in ['generating', 'failed', 'none']
+              && (incoming().journalStatus != 'generating' || existing().messageCount >= 1)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'journalStatus', 'updatedAt'
+              ])
+            )
+            // Action: Finalize completed journal status atomically with journal creation
+            || (
+              existing().journalStatus != 'completed'
+              && incoming().journalStatus == 'completed'
+              && incoming().hasJournal == true
+              && existsAfter(/databases/$(database)/documents/users/$(userId)/journals/$(date))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'journalStatus', 'hasJournal', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidDateId(date) && isOwner(userId);
+
+        // ---- Messages inside a Daily Conversation ----
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidDateId(date) && isValidId(messageId) && isOwner(userId);
+          allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidDateId(date)
+            && isValidId(messageId)
+            && isOwner(userId)
+            && isValidChatMessage(incoming(), userId, date)
+            && incoming().createdAt == request.time;
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidDateId(date) && isValidId(messageId) && isOwner(userId);
+        }
+      }
+
+      // ---- Immutable Completed Daily Journals ----
+      match /journals/{date} {
+        allow get: if isValidId(userId) && isValidDateId(date) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidDateId(date)
+          && isOwner(userId)
+          && isValidJournalEntry(incoming(), userId, date)
+          && incoming().createdAt == request.time;
+        // Terminal state locking: completed journals can never be overwritten
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidDateId(date) && isOwner(userId);
+      }
+
+      // ---- Structured Long-Term Memories ----
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemoryItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemoryItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'content', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+      }
+
+      // ---- Tracked Habits ----
+      match /habits/{habitId} {
+        allow get: if isValidId(userId) && isValidId(habitId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(habitId)
+          && isOwner(userId)
+          && isValidHabitItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(habitId)
+          && isOwner(userId)
+          && isValidHabitItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'type', 'notes', 'status', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(habitId) && isOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Agnus",
+  "description": "A private, minimalist AI companion for emotional clarity, relationships, discipline, habits, and automatic midnight journaling.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

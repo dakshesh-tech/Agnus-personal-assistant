@@ -1,0 +1,392 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, preferences, and companion configuration.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "preferredName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "nickname": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "communicationStyle": {
+          "type": "string",
+          "enum": ["natural", "concise", "reflective", "analytical"]
+        },
+        "aiIntensity": {
+          "type": "string",
+          "enum": ["gentle", "balanced", "straightforward"]
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "accentColor": {
+          "type": "string",
+          "enum": ["gold", "violet", "silver", "sage"]
+        },
+        "model": {
+          "type": "string",
+          "enum": ["gemini-helium", "gemini-3.5-flash-lite"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "preferredName",
+        "nickname",
+        "communicationStyle",
+        "aiIntensity",
+        "timezone",
+        "accentColor",
+        "model",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationDay": {
+      "title": "ConversationDay",
+      "description": "Metadata summary for a calendar date containing chat messages.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "hasJournal": {
+          "type": "boolean"
+        },
+        "journalStatus": {
+          "type": "string",
+          "enum": ["none", "generating", "completed", "failed"]
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lastMessageAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "messageCount",
+        "hasJournal",
+        "journalStatus",
+        "lastMessagePreview",
+        "lastMessageAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual conversational message exchanged between the user and Agnus.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["user", "agnus"]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "timestampMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "sender",
+        "content",
+        "timestampMs",
+        "createdAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Immutable completed daily journal generated after midnight from the previous day's conversations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "dayOverview": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "emotionalLandscape": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "importantThoughts": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "personalGrowth": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "habitsAndDiscipline": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "relationshipsAndSocial": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "challengesToImprove": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "agnusReflection": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "oneThingToRemember": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"]
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "modelUsed": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "generatedAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "dayOfWeek",
+        "title",
+        "dayOverview",
+        "emotionalLandscape",
+        "importantThoughts",
+        "personalGrowth",
+        "habitsAndDiscipline",
+        "relationshipsAndSocial",
+        "challengesToImprove",
+        "agnusReflection",
+        "oneThingToRemember",
+        "status",
+        "messageCount",
+        "modelUsed",
+        "generatedAtMs",
+        "createdAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Concise structured long-term memory extracted by Agnus across conversations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "personal",
+            "goal",
+            "pattern",
+            "relationship",
+            "habit_build",
+            "habit_break",
+            "challenge",
+            "lesson"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "sourceDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "category",
+        "content",
+        "sourceDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitItem": {
+      "title": "HabitItem",
+      "description": "Positive habit being built or destructive habit being overcome.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["build", "break"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "achieved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "type",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile and preferences document."
+    },
+    "/users/{userId}/conversations/{date}": {
+      "schema": { "$ref": "#/entities/ConversationDay" },
+      "description": "Summary document for each calendar date containing chat messages."
+    },
+    "/users/{userId}/conversations/{date}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered message documents inside a daily conversation."
+    },
+    "/users/{userId}/journals/{date}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Immutable completed daily journal entries generated after midnight."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Structured long-term memory entries managed by the user and Agnus."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/HabitItem" },
+      "description": "Habits tracked across daily conversations."
+    }
+  }
+}
